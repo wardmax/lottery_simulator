@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lottery Simulator</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f4f9; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #2c3e50; }
+        .setup-section, .stats-section { margin-bottom: 30px; border-bottom: 2px solid #eee; padding-bottom: 20px; }
+        .input-group { margin: 10px 0; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; }
+        input { padding: 8px; width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        .note { font-size: 0.85em; color: #666; font-style: italic; margin-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        button { cursor: pointer; padding: 10px 15px; border: none; border-radius: 4px; transition: 0.2s; }
+        .btn-add { background: #3498db; color: white; }
+        .btn-play { background: #27ae60; color: white; font-size: 1.1em; width: 100%; }
+        .btn-reset { background: #e74c3c; color: white; margin-top: 10px; }
+        .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 5px; margin-top: 20px; max-height: 300px; overflow-y: auto; border: 1px solid #eee; padding: 10px; }
+        .ticket { padding: 5px; text-align: center; border-radius: 3px; font-size: 0.8em; font-weight: bold; }
+        .win { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .lose { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .summary-box { display: flex; justify-content: space-around; background: #2c3e50; color: white; padding: 15px; border-radius: 8px; }
+        .summary-item span { display: block; font-size: 1.5em; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Lottery Simulator</h1>
+
+    <div class="setup-section">
+        <div class="input-group">
+            <label>Ticket Cost ($)</label>
+            <input type="number" id="ticketCost" value="2" min="0">
+        </div>
+
+        <h3>Prizes & Odds</h3>
+        <p class="note">⚠️ Reminder: Enter <b>Odds</b> (e.g., "500" for 1 in 500 chance), NOT probability (0.002).</p>
+        
+        <table id="prizeTable">
+            <thead>
+                <tr>
+                    <th>Prize Name</th>
+                    <th>Winnings ($)</th>
+                    <th>Odds (1 in X)</th>
+                    <th>Remove</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input type="text" class="p-name" value="Small Win"></td>
+                    <td><input type="number" class="p-value" value="10"></td>
+                    <td><input type="number" class="p-odds" value="50"></td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+        <button class="btn-add" onclick="addRow()">+ Add Prize Tier</button>
+    </div>
+
+    <div class="stats-section">
+        <div class="summary-box">
+            <div class="summary-item">Balance: <span id="statBalance">$0</span></div>
+            <div class="summary-item">Wins: <span id="statWins">0</span></div>
+            <div class="summary-item">Losses: <span id="statLosses">0</span></div>
+        </div>
+        <button class="btn-reset" onclick="resetStats()">Reset Finances</button>
+    </div>
+
+    <div class="play-section">
+        <label>How many tickets to buy?</label>
+        <input type="number" id="purchaseQty" value="10" min="1">
+        <p id="probDisplay" class="note">Overall Probability of any win: --</p>
+        <button class="btn-play" onclick="playGame()">Buy & Scratch Tickets</button>
+    </div>
+
+    <div class="results-grid" id="resultsGrid">
+        </div>
+</div>
+
+<script>
+    let totalBalance = 0;
+    let totalWins = 0;
+    let totalLosses = 0;
+
+    function addRow() {
+        const table = document.getElementById('prizeTable').getElementsByTagName('tbody')[0];
+        const row = table.insertRow();
+        row.innerHTML = `
+            <td><input type="text" class="p-name" placeholder="Jackpot"></td>
+            <td><input type="number" class="p-value" placeholder="1000"></td>
+            <td><input type="number" class="p-odds" placeholder="5000"></td>
+            <td><button onclick="this.parentElement.parentElement.remove()">X</button></td>
+        `;
+    }
+
+    function resetStats() {
+        totalBalance = 0;
+        totalWins = 0;
+        totalLosses = 0;
+        updateUI();
+        document.getElementById('resultsGrid').innerHTML = '';
+    }
+
+    function updateUI() {
+        document.getElementById('statBalance').innerText = `$${totalBalance.toLocaleString()}`;
+        document.getElementById('statWins').innerText = totalWins.toLocaleString();
+        document.getElementById('statLosses').innerText = totalLosses.toLocaleString();
+        
+        if (totalBalance < 0) document.getElementById('statBalance').style.color = "#ff7675";
+        else document.getElementById('statBalance').style.color = "#55efc4";
+    }
+
+    function playGame() {
+        const cost = parseFloat(document.getElementById('ticketCost').value);
+        const qty = parseInt(document.getElementById('purchaseQty').value);
+        const grid = document.getElementById('resultsGrid');
+        
+        // Collect Prizes
+        const names = document.querySelectorAll('.p-name');
+        const values = document.querySelectorAll('.p-value');
+        const odds = document.querySelectorAll('.p-odds');
+        
+        let tiers = [];
+        let combinedProb = 0;
+
+        for (let i = 0; i < names.length; i++) {
+            let oddVal = parseFloat(odds[i].value);
+            if (oddVal > 0) {
+                let prob = 1 / oddVal;
+                tiers.push({ name: names[i].value, val: parseFloat(values[i].value), prob: prob });
+                combinedProb += prob;
+            }
+        }
+
+        document.getElementById('probDisplay').innerText = `Overall Probability of any win: ${(combinedProb * 100).toFixed(4)}%`;
+
+        // Clear previous visual results (limit to last batch for performance)
+        grid.innerHTML = '';
+
+        for (let i = 0; i < qty; i++) {
+            totalBalance -= cost;
+            let rand = Math.random();
+            let won = false;
+            let currentThresh = 0;
+            let prizeWon = 0;
+
+            for (let tier of tiers) {
+                if (rand >= currentThresh && rand < currentThresh + tier.prob) {
+                    prizeWon = tier.val;
+                    won = true;
+                    break;
+                }
+                currentThresh += tier.prob;
+            }
+
+            const div = document.createElement('div');
+            div.className = 'ticket ' + (won ? 'win' : 'lose');
+            
+            if (won) {
+                totalBalance += prizeWon;
+                totalWins++;
+                div.innerText = `WIN: $${prizeWon}`;
+            } else {
+                totalLosses++;
+                div.innerText = `LOSE`;
+            }
+            grid.appendChild(div);
+        }
+        updateUI();
+    }
+</script>
+
+</body>
+</html>
